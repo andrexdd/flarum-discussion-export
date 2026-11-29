@@ -127,7 +127,7 @@ class ExportController implements RequestHandlerInterface
 HTML;
         }
 
-        $exportedAt = htmlspecialchars(now()->toDateTimeString(), ENT_QUOTES, 'UTF-8');
+        $exportedAt = htmlspecialchars(date('Y-m-d H:i:s'), ENT_QUOTES, 'UTF-8');
 
         return <<<HTML
 <!doctype html>
