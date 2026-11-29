@@ -34,8 +34,8 @@ class ExportController implements RequestHandlerInterface
             ->get();
 
         return match ($format) {
-            'html' => $this->asHtml($discussion, $posts, $request),
-            'pdf'  => $this->asPdf($discussion, $posts, $request),
+            'html' => $this->asHtml($discussion, $posts),
+            'pdf'  => $this->asPdf($discussion, $posts),
             default => $this->asMarkdown($discussion, $posts),
         };
     }
@@ -43,7 +43,7 @@ class ExportController implements RequestHandlerInterface
     private function asMarkdown(Discussion $discussion, $posts): ResponseInterface
     {
         $lines = [];
-        $lines[] = '# '.str_replace('#', '\\#', $discussion->title);
+        $lines[] = '# '.str_replace('#', '\#', $discussion->title);
         $lines[] = '';
         $lines[] = 'Exported from discussion #'.$discussion->id;
         $lines[] = '';
@@ -73,10 +73,10 @@ class ExportController implements RequestHandlerInterface
             ->withHeader('Content-Disposition', 'attachment; filename="'.$filename.'"');
     }
 
-    private function asHtml(Discussion $discussion, $posts, ServerRequestInterface $request): ResponseInterface
+    private function asHtml(Discussion $discussion, $posts): ResponseInterface
     {
         $title = htmlspecialchars($discussion->title, ENT_QUOTES, 'UTF-8');
-        $html = $this->buildHtmlDocument($title, $discussion, $posts, $request);
+        $html = $this->buildHtmlDocument($title, $discussion, $posts);
         $filename = $this->safeFilename($discussion->title).'.html';
 
         $response = new Response();
@@ -87,10 +87,10 @@ class ExportController implements RequestHandlerInterface
             ->withHeader('Content-Disposition', 'attachment; filename="'.$filename.'"');
     }
 
-    private function asPdf(Discussion $discussion, $posts, ServerRequestInterface $request): ResponseInterface
+    private function asPdf(Discussion $discussion, $posts): ResponseInterface
     {
         $title = htmlspecialchars($discussion->title, ENT_QUOTES, 'UTF-8');
-        $html = $this->buildHtmlDocument($title, $discussion, $posts, $request, forPrint: true);
+        $html = $this->buildHtmlDocument($title, $discussion, $posts, forPrint: true);
         $filename = $this->safeFilename($discussion->title).'.pdf';
 
         $response = new Response();
@@ -106,7 +106,6 @@ class ExportController implements RequestHandlerInterface
         string $title,
         Discussion $discussion,
         $posts,
-        ServerRequestInterface $request,
         bool $forPrint = false
     ): string {
         $printScript = $forPrint
@@ -117,7 +116,8 @@ class ExportController implements RequestHandlerInterface
         foreach ($posts as $post) {
             $username = htmlspecialchars($post->user?->username ?? 'Guest', ENT_QUOTES, 'UTF-8');
             $date = htmlspecialchars($post->created_at->toFormattedDateString(), ENT_QUOTES, 'UTF-8');
-            $body = $post->formatContent($request);
+            $rawContent = $post->content ?? '';
+            $body = '<pre style="white-space:pre-wrap;font-family:inherit">'.htmlspecialchars($rawContent, ENT_QUOTES, 'UTF-8').'</pre>';
 
             $rows .= <<<HTML
 <article class="post">
@@ -149,14 +149,6 @@ h1{font-size:24px;font-weight:700;margin-bottom:8px;line-height:1.3}
 .post-author{font-weight:600;font-size:14px}
 .post-date{font-size:12px;color:#999;margin-left:auto}
 .post-body{padding:16px;line-height:1.65}
-.post-body p{margin-bottom:12px}
-.post-body p:last-child{margin-bottom:0}
-.post-body pre{background:#f4f4f6;border-radius:4px;padding:12px;overflow-x:auto;font-size:13px;margin:12px 0}
-.post-body code{background:#f4f4f6;padding:1px 5px;border-radius:3px;font-size:13px}
-.post-body pre code{background:none;padding:0}
-.post-body blockquote{border-left:3px solid #d8d8db;padding-left:14px;color:#666;margin:12px 0}
-.post-body img{max-width:100%;height:auto;border-radius:4px}
-.post-body a{color:#4d4dc8}
 @media print{
   body{max-width:100%;padding:20px}
   .post{page-break-inside:avoid}
